@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PC Assistant</title>
+<style>
+  :root {
+    --bg:       #0f1117;
+    --surface:  #1a1d2e;
+    --border:   #2a2d3e;
+    --accent:   #6c63ff;
+    --accent2:  #00d4aa;
+    --warn:     #f59e0b;
+    --err:      #ef4444;
+    --success:  #22c55e;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --user-bg:  #1e3a5f;
+    --ai-bg:    #1a1d2e;
+    --tool-bg:  #1e2a1e;
+    --alert-bg: #2a1f0e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 14px; height: 100vh; display: flex; flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; background: var(--surface);
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
+  .logo span { color: var(--accent); }
+  .status-pill {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted);
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--muted);
+    transition: background 0.3s;
+  }
+  .dot.online  { background: var(--success); box-shadow: 0 0 6px var(--success); }
+  .dot.working { background: var(--warn);   animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── Main layout ── */
+  .main { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── Chat panel ── */
+  .chat-panel {
+    flex: 1; display: flex; flex-direction: column;
+    border-right: 1px solid var(--border); min-width: 0;
+  }
+  .messages {
+    flex: 1; overflow-y: auto; padding: 16px;
+    display: flex; flex-direction: column; gap: 12px;
+    scroll-behavior: smooth;
+  }
+  .msg {
+    max-width: 88%; padding: 10px 14px; border-radius: 10px;
+    line-height: 1.55; word-break: break-word;
+  }
+  .msg.user    { background: var(--user-bg); align-self: flex-end; border-bottom-right-radius: 3px; }
+  .msg.ai      { background: var(--ai-bg); align-self: flex-start; border: 1px solid var(--border); border-bottom-left-radius: 3px; }
+  .msg.system  { background: transparent; align-self: center; color: var(--muted); font-size: 12px; font-style: italic; }
+  .msg.waiting { background: var(--ai-bg); align-self: flex-start; color: var(--muted); font-style: italic; }
+  .msg pre { background: #0a0c10; padding: 8px 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; margin-top: 6px; }
+  .msg code { background: #0a0c10; padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+  .approval-card {
+    background: var(--alert-bg); border: 1px solid var(--warn);
+    border-radius: 8px; padding: 10px 14px; align-self: flex-start;
+    max-width: 90%;
+  }
+  .approval-card .label { color: var(--warn); font-weight: 600; margin-bottom: 6px; }
+  .approval-card .path  { color: var(--muted); font-size: 12px; margin-bottom: 8px; font-family: monospace; }
+  .btn-row { display: flex; gap: 8px; }
+  .btn {
+    padding: 5px 14px; border-radius: 6px; border: none;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .btn-approve { background: var(--success); color: #000; }
+  .btn-deny    { background: var(--err); color: #fff; }
+  .btn-approve:hover { filter: brightness(1.1); }
+  .btn-deny:hover    { filter: brightness(1.1); }
+
+  /* ── Input bar ── */
+  .input-bar {
+    display: flex; gap: 8px; padding: 12px 16px;
+    border-top: 1px solid var(--border); background: var(--surface);
+  }
+  textarea {
+    flex: 1; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 12px; color: var(--text);
+    font-size: 14px; resize: none; max-height: 120px; min-height: 40px;
+    font-family: inherit; outline: none; transition: border 0.2s;
+  }
+  textarea:focus { border-color: var(--accent); }
+  .send-btn {
+    background: var(--accent); color: #fff; border: none;
+    padding: 0 18px; border-radius: 8px; cursor: pointer;
+    font-weight: 600; font-size: 14px; transition: filter 0.2s;
+    align-self: flex-end; height: 40px;
+  }
+  .send-btn:hover:not(:disabled) { filter: brightness(1.15); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .clear-btn {
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+    padding: 0 12px; border-radius: 8px; cursor: pointer;
+    font-size: 13px; height: 40px; align-self: flex-end;
+  }
+  .clear-btn:hover { color: var(--text); border-color: var(--text); }
+
+  /* ── Activity log panel ── */
+  .log-panel {
+    width: 340px; flex-shrink: 0; display: flex; flex-direction: column;
+    background: var(--surface);
+  }
+  .log-header {
+    padding: 10px 14px; font-weight: 600; font-size: 13px;
+    border-bottom: 1px solid var(--border); color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .log-clear { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 11px; }
+  .log-clear:hover { color: var(--text); }
+  .log-entries { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .log-entry {
+    padding: 6px 10px; border-radius: 6px; font-size: 12px;
+    line-height: 1.45; border-left: 3px solid transparent;
+  }
+  .log-entry .ts { color: var(--muted); font-size: 10px; margin-bottom: 2px; }
+  .log-entry.status  { background: #1a1d2e; border-color: var(--accent); }
+  .log-entry.tool    { background: var(--tool-bg); border-color: var(--accent2); }
+  .log-entry.result  { background: var(--tool-bg); border-color: var(--muted); color: var(--muted); }
+  .log-entry.error   { background: #2a1a1a; border-color: var(--err); color: var(--err); }
+  .log-entry.alert   { background: var(--alert-bg); border-color: var(--warn); color: var(--warn); }
+  .log-entry.success { background: #1a2a1a; border-color: var(--success); color: var(--success); }
+  .tag {
+    display: inline-block; padding: 1px 6px; border-radius: 3px;
+    font-size: 10px; font-weight: 700; margin-right: 4px; text-transform: uppercase;
+  }
+  .tag.tool    { background: var(--accent2); color: #000; }
+  .tag.alert   { background: var(--warn); color: #000; }
+  .tag.error   { background: var(--err); color: #fff; }
+  .tag.status  { background: var(--accent); color: #fff; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Markdown-ish rendering ── */
+  .md-bold { font-weight: 700; }
+  .md-code { background: #0a0c10; padding: 1px 5px; border-radius: 3px; font-family: monospace; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🖥️ <span>PC</span>Assistant</div>
+  <div class="status-pill">
+    <div class="dot" id="statusDot"></div>
+    <span id="statusText">Connecting...</span>
+  </div>
+</header>
+
+<div class="main">
+  <!-- Chat panel -->
+  <div class="chat-panel">
+    <div class="messages" id="messages">
+      <div class="msg system">Ask me to diagnose your PC, manage files, search the web, or automate a task.</div>
+    </div>
+    <div class="input-bar">
+      <textarea id="input" placeholder="e.g. Why is my PC slow? / List files in Downloads / Search for Python tutorials" rows="1"></textarea>
+      <button class="clear-btn" id="clearBtn" title="Clear conversation">Clear</button>
+      <button class="send-btn" id="sendBtn">Send</button>
+    </div>
+  </div>
+
+  <!-- Activity log panel -->
+  <div class="log-panel">
+    <div class="log-header">
+      Activity Log
+      <button class="log-clear" id="logClear">clear</button>
+    </div>
+    <div class="log-entries" id="logEntries"></div>
+  </div>
+</div>
+
+<script>
+  // ── State ─────────────────────────────────────────────────────────────────
+  let ws = null;
+  let waitingMsgEl = null;
+  let isBusy = false;
+
+  const messagesEl  = document.getElementById('messages');
+  const inputEl     = document.getElementById('input');
+  const sendBtn     = document.getElementById('sendBtn');
+  const clearBtn    = document.getElementById('clearBtn');
+  const logEntries  = document.getElementById('logEntries');
+  const statusDot   = document.getElementById('statusDot');
+  const statusText  = document.getElementById('statusText');
+
+  // ── WebSocket ──────────────────────────────────────────────────────────────
+  function connect() {
+    ws = new WebSocket(`ws://${location.host}/ws`);
+
+    ws.onopen = () => {
+      statusDot.className = 'dot online';
+      statusText.textContent = 'Connected';
+    };
+
+    ws.onclose = () => {
+      statusDot.className = 'dot';
+      statusText.textContent = 'Disconnected — retrying...';
+      setTimeout(connect, 3000);
+    };
+
+    ws.onerror = () => {
+      statusDot.className = 'dot';
+    };
+
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      handleServerMessage(msg);
+    };
+  }
+
+  function handleServerMessage(msg) {
+    const { type } = msg;
+
+    if (type === 'connected') {
+      addLog('status', msg.message);
+      return;
+    }
+
+    if (type === 'status') {
+      setBusy(true);
+      addLog('status', msg.message);
+      showWaiting(msg.message);
+      return;
+    }
+
+    if (type === 'assistant') {
+      removeWaiting();
+      setBusy(false);
+      addMessage('ai', msg.message);
+      return;
+    }
+
+    if (type === 'tool_call') {
+      addLog('tool', `🔧 ${msg.tool}`, JSON.stringify(msg.args, null, 2));
+      return;
+    }
+
+    if (type === 'tool_result') {
+      addLog('result', `↩ ${msg.tool}`, msg.result_preview);
+      return;
+    }
+
+    if (type === 'error') {
+      removeWaiting();
+      setBusy(false);
+      addLog('error', msg.message);
+      addMessage('system', '❌ ' + msg.message);
+      return;
+    }
+
+    if (type === 'monitor_alert') {
+      const ev = msg.event;
+      addLog('alert', `⚠ ${ev.name}`, JSON.stringify(ev.details));
+      if (ev.severity === 'critical') {
+        addMessage('system', `⚠️ Monitor alert: ${ev.name}`);
+      }
+      return;
+    }
+
+    if (type === 'approval_required') {
+      removeWaiting();
+      addApprovalCard(msg);
+      addLog('alert', 'Approval needed: ' + msg.message);
+      return;
+    }
+  }
+
+  // ── UI helpers ─────────────────────────────────────────────────────────────
+  function addMessage(role, text) {
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+    div.innerHTML = renderMarkdown(text);
+    messagesEl.appendChild(div);
+    scrollMessages();
+  }
+
+  function showWaiting(text) {
+    removeWaiting();
+    waitingMsgEl = document.createElement('div');
+    waitingMsgEl.className = 'msg waiting';
+    waitingMsgEl.textContent = text + ' ⏳';
+    messagesEl.appendChild(waitingMsgEl);
+    scrollMessages();
+  }
+
+  function removeWaiting() {
+    if (waitingMsgEl && waitingMsgEl.parentNode) {
+      waitingMsgEl.parentNode.removeChild(waitingMsgEl);
+      waitingMsgEl = null;
+    }
+  }
+
+  function addApprovalCard(data) {
+    const div = document.createElement('div');
+    div.className = 'approval-card';
+    div.innerHTML = `
+      <div class="label">⚠️ Approval Required</div>
+      <div class="path">${escHtml(data.message)}</div>
+      <div class="btn-row">
+        <button class="btn btn-approve" onclick="approveOp('${data.op_id}', this)">Approve</button>
+        <button class="btn btn-deny"    onclick="denyOp('${data.op_id}', this)">Deny</button>
+      </div>`;
+    messagesEl.appendChild(div);
+    scrollMessages();
+  }
+
+  function approveOp(opId, btn) {
+    ws.send(JSON.stringify({ type: 'approve', op_id: opId }));
+    btn.closest('.approval-card').innerHTML = '<span style="color:var(--success)">✓ Approved</span>';
+  }
+
+  function denyOp(opId, btn) {
+    ws.send(JSON.stringify({ type: 'deny', op_id: opId }));
+    btn.closest('.approval-card').innerHTML = '<span style="color:var(--err)">✗ Denied</span>';
+  }
+
+  function addLog(type, text, detail) {
+    const div = document.createElement('div');
+    div.className = `log-entry ${type}`;
+    const ts = new Date().toLocaleTimeString();
+    const tagMap = { tool: 'tool', alert: 'alert', error: 'error', status: 'status' };
+    const tagHtml = tagMap[type] ? `<span class="tag ${type}">${type}</span>` : '';
+    div.innerHTML = `<div class="ts">${ts}</div><div>${tagHtml}${escHtml(text)}</div>`;
+    if (detail) {
+      const pre = document.createElement('pre');
+      pre.style.cssText = 'background:#0a0c10;padding:4px 6px;border-radius:4px;margin-top:4px;font-size:10px;overflow-x:auto;white-space:pre-wrap;max-height:80px;overflow-y:auto';
+      pre.textContent = detail.length > 400 ? detail.slice(0, 400) + '...' : detail;
+      div.appendChild(pre);
+    }
+    logEntries.appendChild(div);
+    logEntries.scrollTop = logEntries.scrollHeight;
+
+    // Keep log from growing forever
+    while (logEntries.children.length > 120) {
+      logEntries.removeChild(logEntries.firstChild);
+    }
+  }
+
+  function setBusy(busy) {
+    isBusy = busy;
+    sendBtn.disabled = busy;
+    statusDot.className = busy ? 'dot working' : 'dot online';
+    statusText.textContent = busy ? 'Working...' : 'Ready';
+  }
+
+  function scrollMessages() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Very lightweight markdown: bold, inline code, code blocks
+  function renderMarkdown(text) {
+    let safe = escHtml(text);
+    // Code blocks first
+    safe = safe.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+    // Inline code
+    safe = safe.replace(/`([^`]+)`/g, '<code class="md-code">$1</code>');
+    // Bold
+    safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    // Newlines
+    safe = safe.replace(/\n/g, '<br>');
+    return safe;
+  }
+
+  // ── Send message ───────────────────────────────────────────────────────────
+  function sendMessage() {
+    const text = inputEl.value.trim();
+    if (!text || isBusy || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+    addMessage('user', text);
+    ws.send(JSON.stringify({ type: 'chat', message: text }));
+    inputEl.value = '';
+    inputEl.style.height = '40px';
+    setBusy(true);
+  }
+
+  sendBtn.addEventListener('click', sendMessage);
+
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  inputEl.addEventListener('input', () => {
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+  });
+
+  clearBtn.addEventListener('click', () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'clear' }));
+    }
+    messagesEl.innerHTML = '<div class="msg system">Conversation cleared.</div>';
+  });
+
+  document.getElementById('logClear').addEventListener('click', () => {
+    logEntries.innerHTML = '';
+  });
+
+  // ── Kick off connection ────────────────────────────────────────────────────
+  connect();
+</script>
+</body>
+</html>

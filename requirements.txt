@@ -1,13 +1,11 @@
-fastapi==0.115.0
-uvicorn==0.30.6
-python-dotenv==1.0.1
-google-generativeai==0.8.3
-httpx==0.27.2
-psutil==6.0.0
-requests==2.32.3
-beautifulsoup4==4.12.3
-aiofiles==23.2.1
-pydantic
-sse-starlette==2.1.3
-pytest==8.3.3
-pytest-asyncio==0.24.0
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+httpx>=0.27.0
+ddgs>=9.0.0
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+psutil>=5.9.0
+pywin32>=306       ; sys_platform == "win32"
+wmi>=1.5.1         ; sys_platform == "win32"
+# Optional: desktop notifications (Windows only)
+# win10toast>=0.9  ; sys_platform == "win32"

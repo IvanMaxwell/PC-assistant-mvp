@@ -1,0 +1,123 @@
+# ======================================================
+# Python / Backend
+# ======================================================
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python cache / build artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Pytest / coverage
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Logs
+logs/
+*.log
+
+# SQLite / local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment variables (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# ======================================================
+# Models & AI Artifacts
+# ======================================================
+
+# Local model files
+models/
+*.gguf
+*.bin
+*.safetensors
+
+# FAISS / vector indexes
+faiss_index/
+*.faiss
+*.index
+
+# Runtime memory state (DO NOT COMMIT)
+memory/
+data/
+cache/
+
+# ======================================================
+# Node / Frontend (React + Vite)
+# ======================================================
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# Vite cache
+.vite/
+
+# Frontend environment files
+web/.env
+web/.env.*
+!web/.env.example
+
+# npm / yarn / pnpm logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ======================================================
+# OS / Editor
+# ======================================================
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+
+# VS Code
+.vscode/
+!.vscode/extensions.json
+
+# JetBrains IDEs
+.idea/
+
+# ======================================================
+# Misc
+# ======================================================
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+
+# Debug artifacts
+debug/
+
+# ======================================================
+# Do NOT ignore
+# ======================================================
+
+# Keep example config files
+!.env.example
+!web/.env.example
